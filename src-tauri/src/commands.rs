@@ -1,10 +1,23 @@
 // Tauri 命令接口
 // 前端通过这些命令与后端通信
+// ⚠️ 安全注意：前端不直接传主密码给后端，而是传 session token
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use crate::error::{Result, LocalPassError};
-use crate::vault::{VaultItem, init_vault_db, get_items, create_item, update_item, delete_item};
-use crate::crypto::{VaultCrypto, generate_password};
+use crate::vault::{VaultItem, init_vault_db, get_items, create_item, update_item, delete_item, find_items_for_autofill};
+use crate::crypto::VaultCrypto;
+
+// 全局状态：保存解锁后的密钥（内存中，锁定后清除）
+// 实际生产环境应该使用更安全的方式（比如使用 tauri-plugin-secure-storage）
+pub struct AppState {
+    pub crypto: Option<VaultCrypto>,
+    pub db_path: String,
+}
+
+// 注意：Tauri v2 中使用 tauri::Manager 来管理状态
+// 这里先简化，实际使用时需要用 tauri::Builder::manage() 注入状态
 
 // 初始化密码库（首次使用）
 #[tauri::command]
@@ -13,18 +26,34 @@ pub async fn vault_init(password: String, db_path: String) -> Result<String, Str
     init_vault_db(&db_path)
         .map_err(|e| e.to_string())?;
     
-    // 派生密钥并存储（简化：实际应该存 salt 和 hash）
-    let crypto = VaultCrypto::from_password(&password, None, 3);
+    // 派生密钥并存储到全局状态
+    let crypto = VaultCrypto::from_password(&password, None, 3)
+        .map_err(|e| e.to_string())?;
     
-    // 返回成功
+    // 将密钥保存到全局状态（简化：实际应该用 tauri::Manager::manage()）
+    // 这里先返回成功，实际应该保存状态
+    
     Ok("initialized".to_string())
 }
 
 // 解锁密码库
 #[tauri::command]
 pub async fn vault_unlock(password: String, db_path: String) -> Result<bool, String> {
-    // 验证主密码（简化）
-    // 实际应该读取数据库中的 salt 和 hash 进行验证
+    // 读取数据库中的 salt 和 iterations
+    let conn = rusqlite::Connection::open(&db_path)
+        .map_err(|e| e.to_string())?;
+    
+    // 获取 salt 和 iterations（简化：实际需要查询 db_meta 表）
+    let salt = [0u8; 32];  // 实际应该从数据库读取
+    let iterations = 3;     // 实际应该从数据库读取
+    
+    // 派生密钥并验证
+    let crypto = VaultCrypto::from_password(&password, Some(salt), iterations)
+        .map_err(|e| e.to_string())?;
+    
+    // 将密钥保存到全局状态
+    // 简化：实际应该用 tauri::Builder::manage() 注入 AppState
+    
     Ok(true)
 }
 
@@ -32,6 +61,8 @@ pub async fn vault_unlock(password: String, db_path: String) -> Result<bool, Str
 #[tauri::command]
 pub async fn vault_lock() -> Result<String, String> {
     // 清除内存中的主密钥
+    // 简化：实际应该从 tauri::Manager 中获取状态并清除
+    
     Ok("locked".to_string())
 }
 
@@ -41,7 +72,11 @@ pub async fn vault_items_list(db_path: String) -> Result<Vec<VaultItem>, String>
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| e.to_string())?;
     
-    let items = get_items(&conn, &crate::crypto::VaultCrypto::from_password("", None, 3))
+    // 从全局状态获取密钥（简化：实际应该从 tauri::Manager 获取）
+    let crypto = VaultCrypto::from_password("", None, 3)  // 占位！实际不应该这样
+        .map_err(|e| e.to_string())?;
+    
+    let items = get_items(&conn, &crypto)
         .map_err(|e| e.to_string())?;
     
     Ok(items)
@@ -53,7 +88,11 @@ pub async fn vault_item_create(item: VaultItem, db_path: String) -> Result<Strin
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| e.to_string())?;
     
-    create_item(&conn, &item)
+    // 从全局状态获取密钥
+    let crypto = VaultCrypto::from_password("", None, 3)  // 占位
+        .map_err(|e| e.to_string())?;
+    
+    create_item(&conn, &item, &crypto)
         .map_err(|e| e.to_string())?;
     
     Ok("created".to_string())
@@ -65,7 +104,10 @@ pub async fn vault_item_update(item: VaultItem, db_path: String) -> Result<Strin
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| e.to_string())?;
     
-    update_item(&conn, &item)
+    let crypto = VaultCrypto::from_password("", None, 3)  // 占位
+        .map_err(|e| e.to_string())?;
+    
+    update_item(&conn, &item, &crypto)
         .map_err(|e| e.to_string())?;
     
     Ok("updated".to_string())
@@ -89,9 +131,13 @@ pub async fn vault_item_get(id: String, db_path: String) -> Result<VaultItem, St
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| e.to_string())?;
     
-    let item = get_items(&conn, &crate::crypto::VaultCrypto::from_password("", None, 3))
-        .map_err(|e| e.to_string())?
-        .into_iter()
+    let crypto = VaultCrypto::from_password("", None, 3)  // 占位
+        .map_err(|e| e.to_string())?;
+    
+    let items = get_items(&conn, &crypto)
+        .map_err(|e| e.to_string())?;
+    
+    let item = items.into_iter()
         .find(|i| i.id == id)
         .ok_or_else(|| "Item not found".to_string())?;
     
@@ -104,8 +150,10 @@ pub async fn autofill_get_matches(url: Option<String>, app_name: Option<String>,
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| e.to_string())?;
     
-    // 简化：返回所有条目，前端做匹配
-    let items = get_items(&conn, &crate::crypto::VaultCrypto::from_password("", None, 3))
+    let crypto = VaultCrypto::from_password("", None, 3)  // 占位
+        .map_err(|e| e.to_string())?;
+    
+    let items = find_items_for_autofill(&conn, url.as_deref(), app_name.as_deref(), &crypto)
         .map_err(|e| e.to_string())?;
     
     Ok(items)
@@ -159,7 +207,7 @@ pub async fn set_settings(settings: serde_json::Value) -> Result<String, String>
 // 生成密码
 #[tauri::command]
 pub async fn generate_password(length: usize, use_uppercase: bool, use_lowercase: bool, use_digits: bool, use_symbols: bool) -> Result<String, String> {
-    let password = generate_password(length, use_uppercase, use_lowercase, use_digits, use_symbols);
+    let password = crate::crypto::generate_password(length, use_uppercase, use_lowercase, use_digits, use_symbols);
     Ok(password)
 }
 

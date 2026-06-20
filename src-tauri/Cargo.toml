@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "A local-first, open-source password manager"
 authors = ["LocalPass Team"]
 license = "AGPL-3.0"
-repository = ""
+repository = "https://github.com/sc03209/localpass"
 edition = "2021"
 rust-version = "1.77"
 
