@@ -1,13 +1,12 @@
 {
+  "productName": "LocalPass",
+  "version": "0.1.0",
+  "identifier": "com.localpass.app",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:5173",
     "beforeBuildCommand": "pnpm build",
     "frontendDist": "../dist"
-  },
-  "package": {
-    "productName": "LocalPass",
-    "version": "0.1.0"
   },
   "tauri": {
     "windows": [
@@ -28,61 +27,31 @@
     ],
     "systemTray": {
       "iconPath": "icons/icon.png",
-      "tooltip": "LocalPass",
-      "menu": [
-        {
-          "id": "open",
-          "text": "打开主窗口",
-          "action": "Show"
-        },
-        {
-          "id": "autofill",
-          "text": "自动填入",
-          "action": "Autofill"
-        },
-        {
-          "id": "separator1",
-          "text": "-",
-          "action": "Separator"
-        },
-        {
-          "id": "quit",
-          "text": "退出",
-          "action": "Quit"
-        }
-      ]
+      "tooltip": "LocalPass"
     },
     "bundle": {
       "active": true,
       "targets": "all",
-      "identifier": "com.localpass.app",
       "icon": [
         "icons/32x32.png",
         "icons/128x128.png",
         "icons/128x128@2x.png",
         "icons/icon.icns",
         "icons/icon.ico"
-      ],
-      "shortcuts": null
+      ]
     },
-    "updater": {
-      "active": false
-    },
-    "windows": [
-      {
-        "label": "autofill",
-        "title": "LocalPass - 自动填入",
-        "width": 400,
-        "height": 500,
-        "resizable": false,
-        "fullscreen": false,
-        "visible": false,
-        "decorations": false,
-        "transparent": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "center": true
+    "plugins": {
+      "singleInstance": {
+        "enable": true
+      },
+      "globalShortcut": {
+        "shortcuts": [
+          {
+            "command": "autofill",
+            "globalShortcut": "CmdOrCtrl+Shift+Space"
+          }
+        ]
       }
-    ]
+    }
   }
 }

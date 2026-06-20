@@ -29,24 +29,23 @@ pub fn simulate_keyboard_input(text: &str) -> Result<()> {
     }
 }
 
-/// macOS: 使用 CoreGraphics CGEvent 模拟键盘输入
+/// macOS: 使用 AppleScript 模拟键盘输入
 #[cfg(target_os = "macos")]
 fn simulate_keyboard_input_macos(text: &str) -> Result<()> {
     use std::process::Command;
     use std::io::Write;
     
     // 使用 AppleScript 模拟键盘输入（更简单可靠）
-    let script = format!(
-        r#"tell application "System Events"
-            set the clipboard to "{}"
-            keystroke "v" using command down
-        end tell"#,
-        text.replace('"', "\\\"")  // 转义双引号
-    );
+    // 注意：这里需要先复制到剪贴板，然后模拟 Cmd+V
+    copy_to_clipboard(text)?;
+    
+    let script = r#"tell application "System Events"
+        keystroke "v" using command down
+    end tell"#;
     
     let mut child = Command::new("osascript")
         .arg("-e")
-        .arg(&script)
+        .arg(script)
         .spawn()
         .map_err(|e| LocalPassError::AutofillError(e.to_string()))?;
     
@@ -56,8 +55,7 @@ fn simulate_keyboard_input_macos(text: &str) -> Result<()> {
     if status.success() {
         Ok(())
     } else {
-        // 降级：复制到剪贴板
-        copy_to_clipboard(text)
+        Err(LocalPassError::AutofillError("AppleScript failed".to_string()))
     }
 }
 
@@ -74,19 +72,21 @@ fn simulate_keyboard_input_windows(text: &str) -> Result<()> {
     Ok(())
 }
 
-/// Linux: 使用 XTest 扩展模拟键盘输入
+/// Linux: 使用 xdotool 模拟键盘输入
 #[cfg(target_os = "linux")]
 fn simulate_keyboard_input_linux(text: &str) -> Result<()> {
-    // 检查是否有 xdotool 或 ydotool
+    // 尝试使用 xdotool
     use std::process::Command;
     
-    // 尝试使用 xdotool
+    // 先复制到剪贴板
+    copy_to_clipboard(text)?;
+    
+    // 尝试使用 xdotool 模拟 Ctrl+Shift+V
     if let Ok(status) = Command::new("which").arg("xdotool").status() {
         if status.success() {
             let mut child = Command::new("xdotool")
-                .arg("type")
-                .arg("--clearmodifiers")
-                .arg(text)
+                .arg("key")
+                .arg("ctrl+shift+v")
                 .spawn()
                 .map_err(|e| LocalPassError::AutofillError(e.to_string()))?;
             
@@ -99,8 +99,8 @@ fn simulate_keyboard_input_linux(text: &str) -> Result<()> {
         }
     }
     
-    // 降级：复制到剪贴板
-    copy_to_clipboard(text)
+    // 如果 xdotool 失败，就让它留在剪贴板
+    Ok(())
 }
 
 /// 复制到剪贴板（兼容降级方案）

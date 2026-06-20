@@ -9,15 +9,20 @@ edition = "2021"
 rust-version = "1.77"
 
 [dependencies]
-tauri = { version = "2.0", features = [] }
+tauri = { version = "2.0.0", features = ["devtools"] }
+# Tauri 插件
+tauri-plugin-single-instance = "2.0"
+tauri-plugin-fs = "2.0"
+tauri-plugin-dialog = "2.0"
+tauri-plugin-global-shortcut = "2.0"
+tauri-plugin-autostart = "2.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 加密相关
 argon2 = "0.5"
 aes-gcm = "0.10"
 rand = "0.8"
-sha2 = "0.10"  # 添加 sha2
-password-hash = "0.5"  # 添加 password-hash
+sha2 = "0.10"
 # 数据库
 rusqlite = { version = "0.31", features = ["bundled", "sqlcipher"] }
 # 文件系统
@@ -33,9 +38,6 @@ tracing-subscriber = "0.3"
 
 [features]
 # 默认不开启任何 tauri 插件功能，按需开启
+# 注意：Tauri v2 的插件（如 system-tray, global-shortcut）是在 tauri.conf.json 中配置的
+# 不需要在这里声明 feature
 default = []
-
-# 可根据需要开启的功能
-system-tray = ["tauri/system-tray"]
-global-hotkey = ["tauri/global-hotkey"]
-```
