@@ -1,0 +1,47 @@
+# LocalPass .gitignore
+
+# 依赖
+node_modules/
+pnpm-lock.yaml
+
+# 构建产物
+dist/
+build/
+src-tauri/target/
+
+# 数据库文件（不提交用户的密码库）
+*.db
+*.db-wal
+*.bak
+/tmp/
+
+# 日志
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 环境变量
+.env
+.env.local
+
+# Tauri
+src-tauri/icons/icon.*.png
+!src-tauri/icons/icon.png
+
+# 测试覆盖
+coverage/
+*.lcov
+
+# 临时文件
+*.tmp
+*.temp

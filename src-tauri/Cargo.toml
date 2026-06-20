@@ -1,0 +1,41 @@
+[package]
+name = "localpass"
+version = "0.1.0"
+description = "A local-first, open-source password manager"
+authors = ["LocalPass Team"]
+license = "AGPL-3.0"
+repository = ""
+edition = "2021"
+rust-version = "1.77"
+
+[dependencies]
+tauri = { version = "2.0", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 加密相关
+argon2 = "0.5"
+aes-gcm = "0.10"
+rand = "0.8"
+sha2 = "0.10"  # 添加 sha2
+password-hash = "0.5"  # 添加 password-hash
+# 数据库
+rusqlite = { version = "0.31", features = ["bundled", "sqlcipher"] }
+# 文件系统
+dirs = "5"
+tokio = { version = "1", features = ["full"] }
+# 工具
+base64 = "0.21"
+hex = "0.4"
+zeroize = "1"  # 内存清除
+thiserror = "1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+[features]
+# 默认不开启任何 tauri 插件功能，按需开启
+default = []
+
+# 可根据需要开启的功能
+system-tray = ["tauri/system-tray"]
+global-hotkey = ["tauri/global-hotkey"]
+```

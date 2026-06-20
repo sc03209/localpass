@@ -1,0 +1,38 @@
+# LocalPass License
+
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL v3)**.
+
+## 📄 License Summary
+
+- ✅ **Permitted**:
+  - Modification
+  - Distribution
+  - Patent use
+  - Private use
+
+- ⚠️ **Conditions**:
+  - License and copyright notice
+  - State changes
+  - Disclose source
+  - Network use is distribution (if you run a modified version on a server, you must make the source available)
+
+- ❌ **Limitations**:
+  - Liability
+  - Warranty
+
+## 🔗 Full License Text
+
+The full license text can be found at:
+- [GNU.org AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html)
+- [SPDX License Identifier: AGPL-3.0](https://spdx.org/licenses/AGPL-3.0.html)
+
+---
+
+**Why AGPL v3?**
+
+We chose AGPL v3 to ensure that:
+1. Anyone using LocalPass must open-source their modifications
+2. If someone runs a modified version as a service (e.g., cloud sync server), they must share their code
+3. The code cannot be closed and commercialized without contributing back
+
+This protects the open-source nature of LocalPass in the age of SaaS.
